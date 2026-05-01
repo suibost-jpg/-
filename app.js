@@ -97,21 +97,23 @@ function updateHeroSection(movie) {
 }
 
 async function renderRows() {
-    container.innerHTML = '<h2 style="text-align:center; padding:50px;">جاري تحميل المحتوى من السيرفر...</h2>';
+    container.innerHTML = '<div class="loading-container" style="text-align:center; padding:50px; color: white;">' +
+        '<i class="fas fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 15px;"></i>' +
+        '<h2>جاري تحميل المحتوى من السيرفر...</h2>' +
+        '</div>';
     
     try {
         const res = await fetch('/api/vodu/home');
         const data = await res.json();
         
-        container.innerHTML = '';
-        let isFirstRow = true;
-        
-        if (data.success && data.rows) {
+        if (data.success && data.rows && data.rows.length > 0) {
+            container.innerHTML = '';
+            let isFirstRow = true;
+            
             data.rows.forEach(row => {
                 if (row.movies && row.movies.length > 0) {
                     if (isFirstRow) {
                         const randomMovie = row.movies[Math.floor(Math.random() * row.movies.length)];
-                        // Make compatible with hero
                         randomMovie.backdrop_path_custom = randomMovie.poster_path_custom;
                         updateHeroSection(randomMovie);
                         isFirstRow = false;
@@ -163,10 +165,24 @@ async function renderRows() {
                     container.appendChild(rowEl);
                 }
             });
+        } else {
+            // No data or success is false
+            container.innerHTML = `
+                <div style="text-align:center; padding:100px 20px; color:white;">
+                    <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #e50914; margin-bottom: 20px;"></i>
+                    <h2>لم يتم العثور على محتوى</h2>
+                    <p style="color: #aaa; margin-top: 10px;">يبدو أن السيرفر يواجه صعوبة في الوصول إلى المصدر (Vodu). قد يكون هذا بسبب حظر IP السيرفر.</p>
+                    <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 20px; background: #e50914; color: white; border: none; border-radius: 5px; cursor: pointer;">إعادة المحاولة</button>
+                </div>`;
         }
     } catch (e) {
         console.error(e);
-        container.innerHTML = '<h2 style="text-align:center; padding:50px;">فشل في تحميل المحتوى</h2>';
+        container.innerHTML = `
+            <div style="text-align:center; padding:100px 20px; color:white;">
+                <i class="fas fa-wifi-slash" style="font-size: 3rem; color: #e50914; margin-bottom: 20px;"></i>
+                <h2>فشل في الاتصال بالسيرفر</h2>
+                <p style="color: #aaa; margin-top: 10px;">تأكد من أن السيرفر يعمل بشكل صحيح على Vercel.</p>
+            </div>`;
     }
 }
 
